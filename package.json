@@ -1,0 +1,17 @@
+{
+  "name": "payments-mock",
+  "private": true,
+  "scripts": {
+    "dev:backend": "cross-env PORT=4000 npm --prefix backend run start:dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:all": "concurrently -n BE,FE -c blue,magenta \"npm run dev:backend\" \"wait-on http://localhost:4000/api/docs && npm run dev:frontend\"",
+    "docker:all": "docker-compose up --build",
+    "docker:down": "docker-compose down -v",
+    "docker:clean": "docker-compose down -v --rmi local --remove-orphans"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "cross-env": "^7.0.3",
+    "wait-on": "^7.2.0"
+  }
+}

@@ -1,0 +1,79 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Config {
+  id        Int      @id @default(1)
+  A_fixed   Int      // cents
+  B_bps     Int      // basis points (1% = 100 bps, 0,5% = 50 bps)
+  D_bps     Int      // basis points
+  updatedAt DateTime @updatedAt
+}
+
+model Merchant {
+  id        String   @id @default(cuid())
+  name      String
+  C_bps     Int
+  balance   Int      @default(0) // accumulated payout balance in cents
+  createdAt DateTime @default(now())
+  payments  Payment[]
+  payouts   Payout[]
+}
+
+enum PaymentStatus {
+  ACCEPTED
+  PROCESSED
+  COMPLETED
+  PAID
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  merchantId  String
+  merchant    Merchant      @relation(fields: [merchantId], references: [id])
+  amount      Int           // cents
+  status      PaymentStatus @default(ACCEPTED)
+
+  // cached math fields for determinism
+  a_fixed     Int
+  b_fee       Int
+  c_fee       Int
+  d_hold      Int
+  payout_amt  Int           // amount - A - B - C (full amount to be paid eventually)
+  avail_proc  Int           // amount - A - B - C - D (available when PROCESSED)
+  avail_comp  Int           // amount - A - B - C (available when COMPLETED)
+
+  paidAmount  Int           @default(0) // how much has been paid out so far
+
+  createdAt   DateTime      @default(now())
+  paidAt      DateTime?
+
+  // prevent double payout per payment
+  payoutItem  PayoutItem?
+}
+
+model Payout {
+  id          String       @id @default(cuid())
+  merchantId  String
+  merchant    Merchant     @relation(fields: [merchantId], references: [id])
+  total       Int          // cents
+  createdAt   DateTime     @default(now())
+  items       PayoutItem[]
+}
+
+model PayoutItem {
+  id         String  @id @default(cuid())
+  payoutId   String
+  payout     Payout  @relation(fields: [payoutId], references: [id])
+
+  paymentId  String  @unique
+  payment    Payment @relation(fields: [paymentId], references: [id])
+
+  amount     Int
+}
+
+
